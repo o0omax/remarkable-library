@@ -1,0 +1,41 @@
+# Your library data - never commit (personal, copyrighted)
+library.db
+library.db-*
+covers/
+embeddings.npy
+embedding_ids.json
+clusters_preview.txt
+*.pdf
+*.epub
+*.rmdoc
+
+# Personal configuration and topic names
+config.toml
+topics.json
+topic_rules.json
+*.bak
+
+# Generated at runtime (chat with Claude Code)
+chat/
+
+# Logs and scratch files
+*.log
+*.txt
+!requirements.txt
+
+# rmapi binary, downloads and tokens
+tools/
+
+# Python / editor / tooling
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.claude/
+.vscode/
+.idea/
+.env
+.env.*

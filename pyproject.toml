@@ -1,0 +1,29 @@
+[project]
+name = "remarkable-library"
+version = "0.1.0"
+description = "Local semantic search, auto-clustering and a Claude MCP server for the books on your reMarkable"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.7",
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "fastembed>=0.4",
+    "pymupdf>=1.24",
+    "mcp>=2.0",
+    "rmscene>=0.6",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.15"]
+
+# The scripts are run from the project folder (python app.py, python update.py, ...);
+# this file only declares the dependencies: pip install -e . / pip install -e ".[claude]"
+[tool.setuptools]
+py-modules = [
+    "app", "assign_topics", "build_index", "chat", "cluster", "config", "mcp_server",
+    "md2rm", "name_clusters", "rm_tree", "topic_rules", "update",
+]

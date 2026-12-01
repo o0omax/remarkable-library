@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meine Bibliothek</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #fffdf8; --ink: #22201c; --muted: #7a746a; --line: #e4dfd4;
+    --accent: #8a5a2b; --accent-soft: #f1e6d8; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #181715; --panel: #211f1c; --ink: #ece7de; --muted: #9b948a; --line: #34312c;
+      --accent: #d9a46c; --accent-soft: #3a2e22; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  .app { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 18px 14px; }
+  aside h1 { font: 600 19px/1.2 Georgia, serif; margin: 2px 6px 4px; }
+  .total { color: var(--muted); margin: 0 6px 14px; font-size: 13px; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+  .linkbtn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+  #syncinfo { margin-top: 4px; font-size: 12px; }
+  #syncinfo:empty { display: none; }
+  .tabs { display: flex; gap: 4px; margin: 0 4px 12px; background: var(--bg); padding: 3px; border-radius: 8px; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 6px; border-radius: 6px; cursor: pointer; color: var(--muted); font: inherit; }
+  .tabs button.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+  .group { margin-bottom: 6px; }
+  .group > .gh { display: flex; justify-content: space-between; padding: 6px; font-weight: 600; cursor: pointer; border-radius: 6px; }
+  .group > .gh:hover, .topic:hover { background: var(--accent-soft); }
+  .group.closed .topics { display: none; }
+  .gh .caret { display: inline-block; width: 14px; color: var(--muted); transition: transform .15s; }
+  .group.closed .caret { transform: rotate(-90deg); }
+  .topic { display: flex; justify-content: space-between; padding: 4px 6px 4px 26px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+  .topic.on, .gh.on { background: var(--accent); color: #fff; }
+  .topic.on .n, .gh.on .n { color: #fff; }
+  .n { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+  main { overflow-y: auto; padding: 18px 26px 40px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; position: sticky; top: -18px; background: var(--bg); padding: 12px 0; z-index: 2; }
+  .bar input { flex: 1; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; }
+  .bar input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .bar select { padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; }
+  .head h2 { font: 600 22px/1.2 Georgia, serif; margin: 0; }
+  .head span { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 18px; }
+  .card { cursor: pointer; }
+  .cover { aspect-ratio: 3/4; border-radius: 4px; overflow: hidden; background: var(--accent-soft); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; transition: transform .12s; }
+  .card:hover .cover { transform: translateY(-3px); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
+  .cover .ph { padding: 10px; font: 600 13px Georgia, serif; text-align: center; color: var(--accent); }
+  .title { margin-top: 7px; font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .section { margin: 26px 0 12px; font: 600 15px Georgia, serif; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .drawer { position: fixed; top: 0; right: 0; width: min(440px, 100%); height: 100vh; background: var(--panel); box-shadow: -8px 0 30px rgba(0,0,0,.15); transform: translateX(105%); transition: transform .2s; overflow-y: auto; padding: 22px; z-index: 5; }
+  .drawer.open { transform: none; }
+  .drawer .x { float: right; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+  .drawer .big { width: 180px; border-radius: 4px; box-shadow: var(--shadow); display: block; margin: 6px 0 14px; background: #fff; }
+  .drawer h3 { font: 600 19px/1.3 Georgia, serif; margin: 0 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .meta div { margin: 2px 0; }
+  .row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .drawer select { padding: 7px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; max-width: 100%; }
+  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .mini > * { min-width: 0; }
+  .mini .title { font-size: 11px; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  .askbtn { padding: 9px 14px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chat { position: fixed; top: 0; right: 0; width: min(520px, 100%); height: 100vh; background: var(--panel); box-shadow: -8px 0 30px rgba(0,0,0,.15); transform: translateX(105%); transition: transform .2s; z-index: 6; display: flex; flex-direction: column; }
+  .chat.open { transform: none; }
+  .chat header { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .chat header h3 { font: 600 17px Georgia, serif; margin: 0; flex: 1; }
+  .chat header button { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+  .chat header .x { font-size: 22px; }
+  .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 100%; line-height: 1.55; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; padding: 9px 13px; border-radius: 14px 14px 4px 14px; max-width: 85%; white-space: pre-wrap; }
+  .msg.bot p { margin: 0 0 8px; } .msg.bot ul, .msg.bot ol { margin: 0 0 8px; padding-left: 20px; } .msg.bot h4 { margin: 10px 0 4px; font-size: 14px; }
+  .msg.bot code { background: var(--bg); padding: 1px 4px; border-radius: 4px; font-size: 12.5px; }
+  .steps { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .steps div::before { content: "› "; }
+  .working { font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .sources { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .src { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px 4px 4px; cursor: pointer; font-size: 12px; max-width: 230px; background: var(--bg); }
+  .src img { width: 22px; height: 30px; object-fit: cover; border-radius: 2px; background: #fff; }
+  .src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .context { margin: 0 16px; padding: 6px 10px; background: var(--accent-soft); border-radius: 8px; font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+  .context[hidden] { display: none; }
+  .context span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .context button { border: 0; background: none; cursor: pointer; color: var(--muted); }
+  .composer { display: flex; gap: 8px; padding: 12px 16px 16px; }
+  .composer textarea { flex: 1; resize: none; height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+  .composer textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .composer button { align-self: flex-end; }
+  .hint { color: var(--muted); font-size: 13px; padding: 4px 2px; }
+  .hint button { display: block; margin: 6px 0; text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 7px 10px; border-radius: 8px; cursor: pointer; font: inherit; width: 100%; }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } aside { display: none; } main { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Meine Bibliothek</h1>
+    <div class="total"><span id="total"></span> · <button class="linkbtn" id="refresh" onclick="refresh()" title="Neue Bücher vom reMarkable übernehmen">Aktualisieren</button><div id="syncinfo"></div></div>
+    <div class="tabs"><button data-mode="topics" class="on">Themen</button><button data-mode="folders">reMarkable-Ordner</button></div>
+    <div id="nav"></div>
+  </aside>
+  <main>
+    <div class="bar">
+      <input id="q" placeholder="Suchen – nach Titel oder inhaltlich, z. B. „Freundschaft“, „Verhandeln“, „Statistik“ … (Enter)">
+      <select id="sort"><option value="name">A–Z</option><option value="recent">Zuletzt geöffnet</option><option value="pages">Seitenzahl</option></select>
+      <button class="askbtn" onclick="openChat()">💬 Frag deine Bücher</button>
+    </div>
+    <div class="head"><h2 id="heading">Alle Bücher</h2><span id="count"></span></div>
+    <div id="content"></div>
+  </main>
+</div>
+<div class="drawer" id="drawer"></div>
+<div class="chat" id="chat">
+  <header><h3>Frag deine Bücher</h3><button onclick="newChat()" title="Neues Gespräch beginnen">Neuer Chat</button><button class="x" onclick="closeChat()">×</button></header>
+  <div class="msgs" id="msgs"></div>
+  <div class="context" id="context" hidden><span></span><button onclick="setContext(null)" title="Nicht mehr auf dieses Buch beziehen">×</button></div>
+  <div class="composer"><textarea id="ask" placeholder="Deine Frage … (Enter senden, Shift+Enter neue Zeile)"></textarea><button class="askbtn" id="send" onclick="send()">Senden</button></div>
+</div>
+
+<script>
+const S = { books: [], byId: {}, groups: [], mode: 'topics', sel: null, search: null };
+const $ = s => document.querySelector(s);
+const esc = s => (s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function load() {
+  const r = await fetch('/api/library').then(r => r.json());
+  S.books = r.books; S.groups = r.groups;
+  S.byId = Object.fromEntries(S.books.map(b => [b.id, b]));
+  $('#total').textContent = `${S.books.length} Bücher`;
+  renderNav(); render();
+}
+
+function folderTree() {
+  const top = {};
+  for (const b of S.books) {
+    const [a, c] = (b.folder || '(Hauptebene)').split('/');
+    (top[a] ??= {})[c ?? ''] = ((top[a] ?? {})[c ?? ''] || 0) + 1;
+  }
+  return Object.keys(top).sort((x, y) => x.localeCompare(y)).map(a => ({
+    name: a, topics: Object.entries(top[a]).sort().map(([c, n]) => ({ name: c, count: n }))
+  }));
+}
+
+function renderNav() {
+  const groups = S.mode === 'topics' ? S.groups : folderTree();
+  const isSel = (k, v) => S.sel && S.sel.k === k && S.sel.v === v;
+  $('#nav').innerHTML = groups.map(g => {
+    const total = g.topics.reduce((s, t) => s + t.count, 0);
+    const items = g.topics.filter(t => t.name || S.mode === 'folders').map(t => {
+      const label = t.name || '(direkt im Ordner)';
+      const key = S.mode === 'topics' ? ['topic', t.name] : ['folder', g.name + (t.name ? '/' + t.name : '')];
+      return `<div class="topic ${isSel(...key) ? 'on' : ''}" data-k="${key[0]}" data-v="${esc(key[1])}">${esc(label)}<span class="n">${t.count}</span></div>`;
+    }).join('');
+    const gk = S.mode === 'topics' ? 'group' : 'folderTop';
+    return `<div class="group closed"><div class="gh ${isSel(gk, g.name) ? 'on' : ''}" data-k="${gk}" data-v="${esc(g.name)}"><span><span class="caret">▾</span>${esc(g.name)}</span><span class="n">${total}</span></div><div class="topics">${items}</div></div>`;
+  }).join('');
+}
+
+function filtered() {
+  if (S.search) return S.search.map(id => S.byId[id]).filter(Boolean);
+  if (!S.sel) return S.books;
+  const { k, v } = S.sel;
+  return S.books.filter(b =>
+    k === 'topic' ? b.topic === v :
+    k === 'group' ? b.group === v :
+    k === 'folderTop' ? (b.folder || '(Hauptebene)').split('/')[0] === v :
+    (b.folder || '(Hauptebene)') === v || (b.folder || '').startsWith(v + '/'));
+}
+
+function sortBooks(list) {
+  if (S.search) return list;
+  const m = $('#sort').value;
+  const f = { name: (a, b) => a.name.localeCompare(b.name, 'de'), recent: (a, b) => b.lastOpened - a.lastOpened, pages: (a, b) => b.pages - a.pages }[m];
+  return [...list].sort(f);
+}
+
+const card = b => `<div class="card" data-id="${b.id}"><div class="cover">${b.cover ? `<img loading="lazy" src="/cover/${b.id}.jpg" alt="">` : `<div class="ph">${esc(b.name)}</div>`}</div><div class="title" title="${esc(b.name)}">${esc(b.name)}</div><div class="sub">${esc(b.authors || b.topic)}</div></div>`;
+
+function render() {
+  const list = sortBooks(filtered());
+  $('#heading').textContent = S.search ? `Suche: „${$('#q').value}“` : S.sel ? S.sel.v.split('/').pop() : 'Alle Bücher';
+  $('#count').textContent = `${list.length} ${list.length === 1 ? 'Buch' : 'Bücher'}`;
+  if (!list.length) { $('#content').innerHTML = '<div class="empty">Nichts gefunden.</div>'; return; }
+  // In einer Gruppe nach Themen unterteilen, sonst flaches Raster
+  if (S.sel?.k === 'group' && !S.search) {
+    const by = {};
+    for (const b of list) (by[b.topic] ??= []).push(b);
+    $('#content').innerHTML = Object.keys(by).sort().map(t => `<div class="section">${esc(t)} · ${by[t].length}</div><div class="grid">${by[t].map(card).join('')}</div>`).join('');
+  } else {
+    $('#content').innerHTML = `<div class="grid">${list.map(card).join('')}</div>`;
+  }
+}
+
+async function openDrawer(id) {
+  const b = S.byId[id];
+  const topics = S.groups.flatMap(g => g.topics.map(t => [g.name, t.name]));
+  $('#drawer').innerHTML = `<button class="x" onclick="closeDrawer()">×</button>
+    ${b.cover ? `<img class="big" src="/cover/${b.id}.jpg" alt="">` : ''}
+    <h3>${esc(b.name)}</h3>
+    <div class="meta">${b.authors ? `<div>${esc(b.authors)}</div>` : ''}<div>${b.pages} Seiten · ${b.type.toUpperCase()}</div><div>📁 ${esc(b.folder || '(Hauptebene)')}</div></div>
+    <div class="row"><button class="btn primary" onclick="openBook('${b.id}')">Öffnen</button><button class="btn" onclick="askAbout('${b.id}')">💬 Frage zu diesem Buch</button></div>
+    <div class="meta">Thema</div>
+    <select onchange="moveBook('${b.id}', this.value)">${topics.map(([g, t]) => `<option value="${esc(t)}" ${t === b.topic ? 'selected' : ''}>${esc(g)} › ${esc(t)}</option>`).join('')}</select>
+    <div class="section">Ähnliche Bücher</div><div class="mini" id="similar">…</div>`;
+  $('#drawer').classList.add('open');
+  const ids = await fetch(`/api/similar/${id}`).then(r => r.json());
+  $('#similar').innerHTML = ids.map(i => S.byId[i]).filter(Boolean).map(card).join('');
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); }
+async function openBook(id) { await fetch(`/api/books/${id}/open`, { method: 'POST' }); }
+async function moveBook(id, topic) {
+  await fetch(`/api/books/${id}/topic`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }) });
+  const sel = S.sel; await load(); S.sel = sel; renderNav(); render();
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (c) return openDrawer(c.dataset.id);
+  const n = e.target.closest('[data-k]');
+  if (n) {
+    if (n.classList.contains('gh')) n.parentElement.classList.toggle('closed');
+    S.sel = { k: n.dataset.k, v: n.dataset.v }; S.search = null; $('#q').value = '';
+    document.querySelectorAll('#nav .on').forEach(x => x.classList.remove('on')); n.classList.add('on');
+    render(); $('main').scrollTop = 0; return;
+  }
+  const t = e.target.closest('.tabs button');
+  if (t) { S.mode = t.dataset.mode; S.sel = null; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === t)); renderNav(); render(); }
+});
+$('#q').addEventListener('keydown', async e => {
+  if (e.key === 'Escape') { $('#q').value = ''; S.search = null; render(); }
+  if (e.key !== 'Enter') return;
+  const q = $('#q').value.trim();
+  if (!q) { S.search = null; return render(); }
+  const ql = q.toLowerCase();
+  const exact = S.books.filter(b => b.name.toLowerCase().includes(ql) || (b.authors || '').toLowerCase().includes(ql)).map(b => b.id);
+  const sem = (await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json())).map(r => r.id);
+  S.search = [...new Set([...exact, ...sem])];
+  render(); $('main').scrollTop = 0;
+});
+$('#sort').addEventListener('change', render);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeChat(); } });
+
+// ---- Chat ----
+const C = { session: null, busy: false, context: null };
+const STEP = {
+  find_books: i => `Suche Bücher: „${i.query}“`, list_books: i => `Liste Bücher${i.topic ? ' zu ' + i.topic : ''}`,
+  list_topics: () => 'Schaue die Themen an', similar_books: () => 'Suche ähnliche Bücher',
+  get_book: i => `Öffne „${bookName(i.book_id)}“`, search_in_book: i => `Suche „${i.query}“ in „${bookName(i.book_id)}“`,
+  read_book: i => `Lese „${bookName(i.book_id)}“, S. ${i.start_page ?? 1}–${(i.start_page ?? 1) + (i.num_pages ?? 5) - 1}`,
+};
+const bookName = id => S.byId[id]?.name ?? 'Buch';
+
+function md(src) {
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of src.split('\n')) {
+    let m;
+    if ((m = line.match(/^\s*[-*]\s+(.*)/)) || (m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+      const kind = /^\s*\d/.test(line) ? 'ol' : 'ul';
+      if (list !== kind) { close(); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li>${inline(m[1])}</li>`);
+    } else if ((m = line.match(/^#{1,4}\s+(.*)/))) { close(); out.push(`<h4>${inline(m[1])}</h4>`); }
+    else if (line.trim()) { close(); out.push(`<p>${inline(line)}</p>`); }
+    else close();
+  }
+  close(); return out.join('');
+}
+
+function openChat() {
+  closeDrawer(); $('#chat').classList.add('open');
+  if (!$('#msgs').children.length) showHints();
+  $('#ask').focus();
+}
+function closeChat() { $('#chat').classList.remove('open'); }
+function newChat() { if (C.busy) return; C.session = null; $('#msgs').innerHTML = ''; setContext(null); showHints(); }
+function setContext(id) {
+  C.context = id; $('#context').hidden = !id;
+  if (id) $('#context span').textContent = `Bezogen auf: ${bookName(id)}`;
+}
+function askAbout(id) { openChat(); if (!C.busy && C.session) newChat(); setContext(id); $('#ask').focus(); }
+function showHints() {
+  const ex = ['Welche Bücher habe ich über Freundschaft, und was empfehlen sie konkret?', 'Was sagt Seneca über die Kürze des Lebens?', 'Welche Romane habe ich, die sich mit Schuld beschäftigen?'];
+  $('#msgs').innerHTML = `<div class="hint">Ich durchsuche deine Bücher, lese die passenden Seiten und antworte mit Seitenzahlen. Eine Antwort dauert meist 20–40 Sekunden.${ex.map(q => `<button>${esc(q)}</button>`).join('')}</div>`;
+  $('#msgs').querySelectorAll('.hint button').forEach(b => b.onclick = () => { $('#ask').value = b.textContent; send(); });
+}
+
+async function send() {
+  const q = $('#ask').value.trim();
+  if (!q || C.busy) return;
+  C.busy = true; $('#send').disabled = true; $('#ask').value = '';
+  $('#msgs').querySelector('.hint')?.remove();
+  const msgs = $('#msgs');
+  msgs.insertAdjacentHTML('beforeend', `<div class="msg user">${esc(q)}</div>`);
+  const bot = document.createElement('div'); bot.className = 'msg bot';
+  bot.innerHTML = '<div class="steps"></div><div class="body"></div><div class="working">Denke nach …</div><div class="sources"></div>';
+  msgs.appendChild(bot); msgs.scrollTop = msgs.scrollHeight;
+  const question = C.context && !C.session ? `Bezogen auf das Buch „${bookName(C.context)}“ (book_id: ${C.context}): ${q}` : q;
+  let text = ''; const sources = new Set();
+  const render = () => { bot.querySelector('.body').innerHTML = md(text); };
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, session: C.session }) });
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const ev = JSON.parse(buf.slice(0, nl)); buf = buf.slice(nl + 1);
+        if (ev.t === 'text') { text += ev.v; render(); }
+        else if (ev.t === 'break') { text += '\n\n'; }
+        else if (ev.t === 'tool') {
+          bot.querySelector('.steps').insertAdjacentHTML('beforeend', `<div>${esc((STEP[ev.name] || (() => ev.name))(ev.input))}</div>`);
+          bot.querySelector('.working').textContent = 'Lese in deinen Büchern …';
+          if (ev.source && S.byId[ev.input.book_id] && !sources.has(ev.input.book_id)) {
+            sources.add(ev.input.book_id); const b = S.byId[ev.input.book_id];
+            bot.querySelector('.sources').insertAdjacentHTML('beforeend', `<div class="src" data-src="${b.id}">${b.cover ? `<img src="/cover/${b.id}.jpg" alt="">` : ''}<span>${esc(b.name)}</span></div>`);
+          }
+        }
+        else if (ev.t === 'done') { C.session = ev.session; if (ev.error) text += `\n\n*Fehler: ${ev.text || 'unbekannt'}*`; render(); }
+        else if (ev.t === 'error') { text += `\n\n*Fehler: ${ev.v}*`; render(); }
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+    }
+  } catch (e) { text += `\n\n*Verbindung fehlgeschlagen: ${e.message}*`; render(); }
+  bot.querySelector('.working').remove();
+  C.busy = false; $('#send').disabled = false; $('#ask').focus();
+}
+
+// ---- Abgleich mit dem reMarkable ----
+let lastSync = null;
+async function refresh() { await fetch('/api/refresh', { method: 'POST' }); setTimeout(watchSync, 300); }
+async function watchSync() {
+  const s = await fetch('/api/status').then(r => r.json());
+  $('#refresh').disabled = s.running;
+  if (s.running) { $('#syncinfo').textContent = 'Suche nach neuen Büchern …'; return setTimeout(watchSync, 1500); }
+  if (s.error) { $('#syncinfo').textContent = `Aktualisieren fehlgeschlagen: ${s.error}`; return; }
+  if (!s.result || s.finished === lastSync) return;
+  lastSync = s.finished;
+  const { added, removed, assigned } = s.result;
+  const parts = [];
+  if (added) parts.push(`${added} neu`);
+  if (removed) parts.push(`${removed} entfernt`);
+  $('#syncinfo').textContent = parts.length ? `Aktualisiert: ${parts.join(', ')}` : 'Alles aktuell';
+  if (parts.length || assigned.length) { const sel = S.sel; await load(); S.sel = sel; renderNav(); render(); }
+}
+
+$('#ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('#msgs').addEventListener('click', e => { const s = e.target.closest('.src'); if (s) { closeChat(); openDrawer(s.dataset.src); } });
+load().then(watchSync);
+</script>
+</body>
+</html>

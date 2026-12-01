@@ -1,0 +1,27 @@
+# Copy to config.toml and adjust. Every key is optional; environment variables
+# (RM_ROOT_FOLDER, RM_PORT, RM_REMARKABLE_CACHE, ...) override this file.
+
+# Only index this reMarkable folder (including subfolders). "" = whole library.
+root_folder = ""
+
+# Local mirror of the reMarkable desktop app. Default:
+#   Windows: %APPDATA%\remarkable\desktop
+#   macOS:   ~/Library/Containers/com.remarkable.desktop/Data/Library/Application Support/remarkable/desktop
+# remarkable_cache = "D:/somewhere/remarkable/desktop"
+
+# Where library.db, covers/ and the embeddings are stored (default: this folder).
+# data_dir = "~/.remarkable-library"
+
+# Web app
+host = "127.0.0.1"
+port = 47821
+
+# Local embedding model (fastembed) and number of clusters (0 = about one per 8 books)
+embedding_model = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+n_clusters = 0
+
+# Model for the optional cluster naming (name_clusters.py, needs ANTHROPIC_API_KEY)
+claude_model = "claude-opus-5-5"
+
+# rmapi binary for `md2rm.py --upload` ("" = tools/rmapi/ or PATH)
+# rmapi = "C:/tools/rmapi.exe"

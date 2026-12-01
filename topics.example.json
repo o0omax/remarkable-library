@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {"name": "Literature", "topics": [
+      {"name": "Classic Novels", "clusters": [0, 3]},
+      {"name": "Poetry", "clusters": [5]}
+    ]},
+    {"name": "Non-fiction", "topics": [
+      {"name": "Philosophy", "clusters": [1]},
+      {"name": "History", "clusters": [2, 4]}
+    ]},
+    {"name": "Articles", "topics": [
+      {"name": "Articles – unread"},
+      {"name": "Articles – read"}
+    ]}
+  ]
+}

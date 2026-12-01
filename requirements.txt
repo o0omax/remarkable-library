@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+numpy>=1.26
+scikit-learn>=1.4
+fastembed>=0.4
+pymupdf>=1.24
+mcp>=2.0
+rmscene>=0.6
+# optional: automatic cluster names via the Claude API (name_clusters.py)
+anthropic>=2.15

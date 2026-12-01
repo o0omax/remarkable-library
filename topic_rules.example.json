@@ -1,0 +1,10 @@
+{
+  "folder_rules": [
+    {"folder": "Library/Articles/Read", "topic": "Articles – read"},
+    {"folder": "Library/Articles", "topic": "Articles – unread"}
+  ],
+  "title_prefixes": {
+    "Classic Novels": ["Pride and Prejudice", "Moby Dick", "Middlemarch"],
+    "Philosophy": ["Meditations", "Thus Spoke Zarathustra", "The Republic"]
+  }
+}
