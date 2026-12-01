@@ -25,5 +25,5 @@ claude = ["anthropic>=2.15"]
 [tool.setuptools]
 py-modules = [
     "app", "assign_topics", "build_index", "chat", "cluster", "config", "mcp_server",
-    "md2rm", "name_clusters", "rm_tree", "topic_rules", "update",
+    "md2rm", "name_clusters", "passages", "rm_tree", "topic_rules", "update",
 ]

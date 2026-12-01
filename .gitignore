@@ -1,6 +1,8 @@
 # Your library data - never commit (personal, copyrighted)
 library.db
 library.db-*
+passages.db
+passages.db-*
 covers/
 embeddings.npy
 embedding_ids.json

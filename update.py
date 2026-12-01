@@ -12,7 +12,7 @@ import numpy as np
 
 import build_index
 from cluster import book_text
-from config import DB, EMB, EMB_IDS, MODEL
+from config import DB, EMB, EMB_IDS, MODEL, PASSAGES
 from topic_rules import TopicRules
 
 NEIGHBOURS = 7
@@ -100,7 +100,12 @@ def update_library():
         con.commit()
     finally:
         con.close()
-    return {"added": len(added), "changed": len(changed), "removed": len(removed), "assigned": new_topics}
+    result = {"added": len(added), "changed": len(changed), "removed": len(removed), "assigned": new_topics}
+    if PASSAGES:
+        # Volltext-Index fuer search_passages; beim ersten Mal einige Minuten, danach nur neue Buecher
+        import passages
+        result["passages"] = passages.sync()[0]
+    return result
 
 
 if __name__ == "__main__":

@@ -20,6 +20,11 @@ port = 47821
 embedding_model = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 n_clusters = 0
 
+# Full-text passage index for search_passages (RAG): 1 = on, 0 = off.
+# Uses a fast static embedding model; the whole library is indexed in minutes.
+passages = 1
+passage_model = "minishlab/potion-multilingual-128M"
+
 # Model for the optional cluster naming (name_clusters.py, needs ANTHROPIC_API_KEY)
 claude_model = "claude-opus-5-5"
 

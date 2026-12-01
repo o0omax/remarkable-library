@@ -29,10 +29,12 @@ DEFAULTS = {
     "port": 47821,
     "embedding_model": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
     "n_clusters": 0,            # 0 = automatic (about one cluster per 8 books)
+    "passages": 1,              # 1 = full-text passage index for search_passages (RAG), 0 = off
+    "passage_model": "minishlab/potion-multilingual-128M",  # fast static embeddings for passages
     "claude_model": "claude-opus-5-5",  # only used by name_clusters.py
     "rmapi": "",                # path to the rmapi binary for md2rm --upload; "" = tools/rmapi or PATH
 }
-_INT_KEYS = {"port", "n_clusters"}
+_INT_KEYS = {"port", "n_clusters", "passages"}
 
 
 def _load():
@@ -62,11 +64,14 @@ MODEL = settings["embedding_model"]
 N_CLUSTERS = int(settings["n_clusters"])
 CLAUDE_MODEL = settings["claude_model"]
 RMAPI = settings["rmapi"]
+PASSAGES = bool(int(settings["passages"]))
+PASSAGE_MODEL = settings["passage_model"]
 
 DB = os.path.join(DATA_DIR, "library.db")
 COVERS = os.path.join(DATA_DIR, "covers")
 EMB = os.path.join(DATA_DIR, "embeddings.npy")
 EMB_IDS = os.path.join(DATA_DIR, "embedding_ids.json")
 CLUSTER_PREVIEW = os.path.join(DATA_DIR, "clusters_preview.txt")
+PASSAGES_DB = os.path.join(DATA_DIR, "passages.db")       # full-text passages + their embeddings
 TOPICS = os.path.join(DATA_DIR, "topics.json")            # cluster -> topic names (see topics.example.json)
 TOPIC_RULES = os.path.join(DATA_DIR, "topic_rules.json")  # optional fixed rules (see topic_rules.example.json)

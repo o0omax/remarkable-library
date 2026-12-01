@@ -21,9 +21,11 @@ mcp = MCPServer(
     name="remarkable-library",
     instructions=(
         "Access to the user's personal book library from their reMarkable tablet (PDFs and EPUBs). "
-        "Call list_topics for an overview of the topics. Typical flow: find_books or list_books to find "
-        "documents; get_book for the table of contents; search_in_book to find passages; "
-        "read_book to read pages. Cite book and page number in answers."
+        "Call list_topics for an overview of the topics. For questions about content, start with "
+        "search_passages: it searches the full text of all books by meaning and keywords and returns "
+        "passages with book and page. Then read_book around promising pages for context. "
+        "find_books or list_books find documents by title, author or topic; get_book shows the table of "
+        "contents; search_in_book finds an exact word in one book. Cite book and page number in answers."
     ),
 )
 
@@ -44,6 +46,30 @@ def _open(book_id):
     if not b:
         raise ValueError(f"Unbekannte Buch-ID: {book_id}")
     return b, pymupdf.open(os.path.join(CACHE, f"{book_id}.{b['type']}"))
+
+
+@mcp.tool(annotations=READ_ONLY)
+def search_passages(query: str, limit: int = 10, book_id: str | None = None,
+                    topic: str | None = None) -> list[dict]:
+    """Durchsucht den Volltext ALLER Buecher nach passenden Textstellen (semantisch + Stichworte).
+
+    Fuer inhaltliche Fragen der beste Einstieg. Liefert Abschnitte (~800 Zeichen) mit Buch und Seite,
+    beste zuerst. Optional auf ein Buch (book_id) oder ein Thema beschraenken. Formuliere die Anfrage
+    so, wie die Stelle im Buch klingen koennte, ggf. in der Sprache des Buchs; bei Bedarf mehrmals
+    mit anderen Worten suchen.
+    """
+    import passages
+    if not passages.available():
+        raise ValueError("Volltext-Index fehlt - 'python passages.py' ausfuehren. Bis dahin find_books/search_in_book nutzen.")
+    books = _books_by_id()
+    ids = [book_id] if book_id else ([i for i, b in books.items() if b["topic"] == topic] if topic else None)
+    out = []
+    for hit in passages.search(query, limit=min(limit, 30), book_ids=ids):
+        b = books.get(hit["book_id"])
+        if b:
+            out.append({"book_id": b["id"], "name": b["name"], "authors": b["authors"],
+                        "page": hit["page"], "text": hit["text"]})
+    return out
 
 
 @mcp.tool(annotations=READ_ONLY)

@@ -21,9 +21,13 @@ Everything runs on your machine. Nothing is uploaded, and no hosted service is i
   manual tagging. New books are sorted in automatically by their nearest neighbours.
 - **Optional cluster naming with Claude.** If `ANTHROPIC_API_KEY` is set, `name_clusters.py`
   asks Claude to name each cluster and group the topics. Without a key you name them by hand.
-- **MCP server for Claude.** Gives Claude Code or Claude Desktop read-only tools to list topics,
-  find books, read the table of contents, search inside a book, and read pages, so answers can
-  cite book and page.
+- **Full-text RAG over the whole library.** Every book is split into short passages that are indexed
+  twice: with a fast local embedding model (meaning) and with SQLite FTS5 (keywords). A hybrid search
+  merges both rankings and returns the best passages with book and page. Indexing ~300 books takes
+  minutes on a laptop; afterwards only new books are processed.
+- **MCP server for Claude.** Gives Claude Code or Claude Desktop read-only tools to search passages
+  across all books, find books, read the table of contents, search inside a book, and read pages,
+  so answers can cite book and page.
 - **Chat in the web app.** Ask questions about your library from the browser. Uses your local
   [Claude Code](https://claude.com/claude-code) installation with only the library tools enabled.
 - **Similar books, covers, manual topic overrides.** The library also shows covers, finds similar
@@ -51,7 +55,10 @@ reMarkable desktop app ──mirrors──▶ local cache (<uuid>.pdf / .epub / 
                      embeddings.npy, books.cluster
                                           │
              name_clusters.py (optional) ─┤  Claude names the clusters ─▶ topics.json
+                                          │
+                     passages.py ─────────┤  full text ▶ passages ▶ embeddings + FTS5 index
                                           ▼
+                                     passages.db
           app.py (FastAPI + static/index.html)        mcp_server.py (stdio MCP)
           http://127.0.0.1:47821                      tools for Claude Code / Desktop
 ```
@@ -63,7 +70,8 @@ reMarkable desktop app ──mirrors──▶ local cache (<uuid>.pdf / .epub / 
 | `cluster.py` | Computes embeddings and clusters; writes `clusters_preview.txt` |
 | `name_clusters.py` | Optional: names clusters with the Claude API and writes `topics.json` |
 | `assign_topics.py` | Optional: fixed topics from rules in `topic_rules.json` (by folder or title prefix) |
-| `update.py` | Incremental sync: new, changed and deleted books, embeddings, topics for new books |
+| `passages.py` | Full-text passage index and hybrid search (RAG); `python passages.py "query"` to try it |
+| `update.py` | Incremental sync: new, changed and deleted books, embeddings, topics, passages |
 | `app.py`, `static/` | Web app (runs `update.py` on start and on "refresh") |
 | `mcp_server.py` | MCP server (read-only tools) |
 | `chat.py` | Chat backend: runs `claude -p` with only the library MCP server |
@@ -110,6 +118,7 @@ Build the library (the first run downloads the embedding model, about 1 GB):
 python build_index.py      # index + covers
 python cluster.py          # embeddings + clusters
 python name_clusters.py    # optional, needs ANTHROPIC_API_KEY (see below)
+python passages.py         # full-text index for RAG (minutes; the app also does this on start)
 python app.py              # -> http://127.0.0.1:47821
 ```
 
@@ -139,8 +148,23 @@ claude mcp add --scope user remarkable-library -- <path>/.venv/Scripts/python.ex
 ```
 
 For Claude Desktop, add the same command and argument to `claude_desktop_config.json`. Tools:
-`list_topics`, `list_books`, `find_books`, `get_book`, `read_book`, `search_in_book`, `similar_books`.
-All tools are read-only.
+`search_passages`, `list_topics`, `list_books`, `find_books`, `get_book`, `read_book`, `search_in_book`,
+`similar_books`. All tools are read-only.
+
+### How answering a question works (RAG)
+
+1. Claude calls `search_passages` with a phrasing of the question. The query is embedded locally and
+   compared with every passage (semantic ranking); in parallel SQLite FTS5 ranks passages by keywords
+   (BM25). Reciprocal rank fusion merges both lists, so a passage scores well if it matches the
+   meaning, the exact terms, or both.
+2. Claude reads the surrounding pages of promising hits with `read_book`, searches again with other
+   words if needed, and answers with book and page for every statement.
+
+Passages are about 800 characters, split at sentence ends and overlapping, and never cross a page
+boundary, so every hit has an exact page number. The passage model
+(`minishlab/potion-multilingual-128M`, static embeddings) is roughly 500× faster on a CPU than the
+transformer used for clustering, which makes indexing the full text of a whole library practical;
+the keyword ranking makes up for its lower precision.
 
 ### md2rm
 
@@ -162,6 +186,8 @@ reMarkable apps; numbered lists are kept as plain text.
 | `host`, `port` | `RM_HOST`, `RM_PORT` | `127.0.0.1`, `47821` |
 | `embedding_model` | `RM_EMBEDDING_MODEL` | `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` |
 | `n_clusters` | `RM_N_CLUSTERS` | `0` = about one cluster per 8 books |
+| `passages` | `RM_PASSAGES` | `1` (full-text passage index on) |
+| `passage_model` | `RM_PASSAGE_MODEL` | `minishlab/potion-multilingual-128M` |
 | `claude_model` | `RM_CLAUDE_MODEL` | `claude-opus-5-5` |
 | `rmapi` | `RM_RMAPI` | `tools/rmapi/` or `PATH` |
 
@@ -169,13 +195,14 @@ reMarkable apps; numbered lists are kept as plain text.
 
 ## Privacy
 
-- The index, covers, embeddings and topic names stay in local files (`library.db`, `covers/`,
-  `embeddings.npy`, `topics.json`), all of which are git-ignored. The embedding model runs locally.
+- The index, covers, embeddings, full-text passages and topic names stay in local files
+  (`library.db`, `passages.db`, `covers/`, `embeddings.npy`, `topics.json`), all of which are
+  git-ignored. The embedding models run locally.
 - The web app listens on `127.0.0.1` only.
 - Data leaves your machine only when you use Claude:
   - `name_clusters.py` sends a few titles and the first 200 characters of their text per cluster
     to the Claude API (check with `--dry-run`).
-  - The chat and the MCP server give Claude the passages it reads to answer your question.
+  - The chat and the MCP server give Claude the passages it finds and reads to answer your question.
 - Don't commit your library or publish screenshots of it. The screenshots in this README come from
   the demo library (`demo/`), which only contains public-domain titles.
 

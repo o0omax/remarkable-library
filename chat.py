@@ -17,7 +17,7 @@ SERVER = "bibliothek"
 SOURCE_TOOLS = {"get_book", "read_book", "search_in_book"}
 
 SYSTEM_PROMPT = """You are the librarian of the user's personal book library on their reMarkable tablet.
-Answer questions only with the help of the library tools: find matching books, search for passages and read the relevant pages.
+Answer questions only with the help of the library tools: start with search_passages to find relevant passages across all books, then read the surrounding pages where needed.
 Answer in the language of the question, clearly and not too long. Cite book and page for every statement about content, e.g. (Author, Title, p. 12).
 If the library has nothing on a question, say so honestly instead of answering from general knowledge - mark general knowledge clearly.
 """

@@ -253,6 +253,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawe
 // ---- Chat ----
 const C = { session: null, busy: false, context: null };
 const STEP = {
+  search_passages: i => `Durchsuche alle Bücher: „${i.query}“`,
   find_books: i => `Suche Bücher: „${i.query}“`, list_books: i => `Liste Bücher${i.topic ? ' zu ' + i.topic : ''}`,
   list_topics: () => 'Schaue die Themen an', similar_books: () => 'Suche ähnliche Bücher',
   get_book: i => `Öffne „${bookName(i.book_id)}“`, search_in_book: i => `Suche „${i.query}“ in „${bookName(i.book_id)}“`,
