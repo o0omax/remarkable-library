@@ -1,0 +1,18 @@
+{
+  "groups": [
+    {"name": "Novels & Stories", "topics": [
+      {"name": "Love, Money & Society", "clusters": [3]},
+      {"name": "Adventure, Guilt & Gothic Tales", "clusters": [1]}
+    ]},
+    {"name": "Philosophy & Ideas", "topics": [
+      {"name": "Ancient Wisdom, Poetry & Power", "clusters": [0]},
+      {"name": "Liberty, Self-Reliance & Reason", "clusters": [4]}
+    ]},
+    {"name": "Science", "topics": [
+      {"name": "Evolution, Physics & Science Fiction", "clusters": [2]}
+    ]},
+    {"name": "German Classics", "topics": [
+      {"name": "Deutsche Klassiker", "clusters": [5]}
+    ]}
+  ]
+}

@@ -7,8 +7,9 @@ them through an MCP server.
 
 Everything runs on your machine. Nothing is uploaded, and no hosted service is involved.
 
-![Library view](docs/screenshot-library.png)
-<!-- Screenshot placeholder: use a demo library of public-domain books only -->
+![Library view with automatically clustered topics](docs/screenshot-library.png)
+
+*Screenshots show the demo library of public-domain classics (`python demo/run_demo.py`).*
 
 ## Features
 
@@ -32,8 +33,9 @@ Everything runs on your machine. Nothing is uploaded, and no hosted service is i
   headings, bold paragraphs, bullet lists, checkboxes and page breaks. Optionally uploads it
   directly to the reMarkable cloud with [rmapi](https://github.com/ddvk/rmapi).
 
-![Chat with citations](docs/screenshot-chat.png)
-<!-- Screenshot placeholder: use a demo library of public-domain books only -->
+| Semantic search | Chat with citations |
+|---|---|
+| ![Semantic search for "loneliness and the sea"](docs/screenshot-search.png) | ![Chat answer citing book and page](docs/screenshot-chat.png) |
 
 ## How it works
 
@@ -71,6 +73,17 @@ reMarkable desktop app ──mirrors──▶ local cache (<uuid>.pdf / .epub / 
 
 A book's topic is chosen in this order: your manual change in the app > a rule from
 `topic_rules.json` > the topic of its most similar books > the name of its cluster in `topics.json`.
+
+## Try it without a reMarkable
+
+```bash
+pip install -r requirements.txt
+python demo/run_demo.py      # -> http://127.0.0.1:47822
+```
+
+This generates 47 public-domain classics as small PDFs (cover plus a short description, not
+the full books) in the reMarkable cache format, indexes and clusters them, and starts the app.
+It uses its own folders (`demo/cache`, `demo/data`) and never touches your real library.
 
 ## Setup
 
@@ -164,7 +177,7 @@ reMarkable apps; numbered lists are kept as plain text.
     to the Claude API (check with `--dry-run`).
   - The chat and the MCP server give Claude the passages it reads to answer your question.
 - Don't commit your library or publish screenshots of it. The screenshots in this README come from
-  a demo library of public-domain books.
+  the demo library (`demo/`), which only contains public-domain titles.
 
 ## Notes
 
